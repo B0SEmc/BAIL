@@ -1,40 +1,66 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
 
-  type Stats = {
-    sent: number;
-    received: number;
+  type Measure = { rtt_ms: number; loss_pct: number; jitter_ms: number };
+  type ProbeResult = {
+    city: string;
+    country: string;
+    network: string;
+    rtt_ms: number | null;
     loss_pct: number;
-    median_ms: number;
-    p95_ms: number;
-    jitter_ms: number;
   };
-  type Report = {
-    addr: string;
-    protocol: "icmp" | "tcp" | "udp";
-    stats: Stats | null;
-    refused: number;
-    errors: string[];
+  type TestResult = {
+    target: string;
+    ip: string;
+    protocol: "icmp" | "tcp";
+    verdict: { verdict: "fine" } | { verdict: "problem"; cause: string };
+    headline: string;
+    cause: string | null;
+    lanes: {
+      you: Measure;
+      best: Measure | null;
+      neighbours: Measure | null;
+      gateway: Measure | null;
+      anchor: Measure | null;
+    };
+    location: { city: string | null; country: string; isp: string | null } | null;
+    outside_note: string | null;
+    neighbour_probes: ProbeResult[];
+    optimal_probes: ProbeResult[];
   };
-  type LocalTest = { target: string; ip: string; icmp: Report; tcp: Report | null };
+  type Entry = {
+    at: number;
+    target: string;
+    fine: boolean;
+    cause: string | null;
+    you_ms: number;
+    best_ms: number | null;
+  };
 
   let input = $state("");
   let running = $state(false);
-  let result = $state<LocalTest | null>(null);
+  let result = $state<TestResult | null>(null);
   let error = $state<string | null>(null);
+  let history = $state<Entry[]>([]);
+  let details = $state(false);
   let version = $state<string | null>(null);
 
   invoke<{ version: string }>("app_info")
     .then((info) => (version = info.version))
     .catch(() => (version = null));
+  invoke<Entry[]>("history")
+    .then((h) => (history = h))
+    .catch(() => {});
 
-  async function test(e: SubmitEvent) {
-    e.preventDefault();
+  async function test(e?: SubmitEvent) {
+    e?.preventDefault();
     if (!input.trim() || running) return;
     running = true;
     error = null;
+    details = false;
     try {
-      result = await invoke<LocalTest>("local_test", { input });
+      result = await invoke<TestResult>("run_test", { input });
+      history = await invoke<Entry[]>("history");
     } catch (err) {
       result = null;
       error = String(err);
@@ -43,8 +69,38 @@
     }
   }
 
-  const label = { icmp: "Ping (ICMP)", tcp: "TCP connect", udp: "UDP" };
+  function again(target: string) {
+    input = target;
+    test();
+  }
+
   const ms = (v: number) => (v < 10 ? v.toFixed(1) : Math.round(v).toString());
+  const pct = (v: number) => Math.round(v).toString();
+
+  // The bars share one scale: the slowest lane fills the track.
+  const rows = $derived.by(() => {
+    if (!result) return [];
+    const l = result.lanes;
+    const list: { label: string; hint: string; m: Measure; you?: boolean }[] = [
+      { label: "Your PC", hint: `${result.protocol.toUpperCase()} to ${result.ip}`, m: l.you, you: true },
+    ];
+    if (l.best)
+      list.push({ label: "Best path near you", hint: "Your line to 1.1.1.1, plus datacenters near you", m: l.best });
+    if (l.neighbours)
+      list.push({ label: "Others on your ISP", hint: result.location?.isp ?? "Same network as you", m: l.neighbours });
+    const max = Math.max(...list.map((r) => r.m.rtt_ms), 1);
+    return list.map((r) => ({ ...r, width: Math.max(2, (r.m.rtt_ms / max) * 100) }));
+  });
+
+  function ago(at: number) {
+    const s = Date.now() / 1000 - at;
+    if (s < 60) return "Just now";
+    if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+    const d = new Date(at * 1000);
+    const today = new Date().toDateString() === d.toDateString();
+    const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return today ? `Today at ${time}` : `${d.toLocaleDateString()} at ${time}`;
+  }
 </script>
 
 <main>
@@ -57,12 +113,12 @@
     <h2 class="type-mid">Pick what to test</h2>
     <p class="type-body muted">
       Running apps will be listed here. For now, type a website or an address. Add a port, such
-      as <span class="kbd">:443</span>, to test TCP too.
+      as <span class="kbd">:443</span>, for servers that ignore pings.
     </p>
     <form class="row" onsubmit={test}>
       <input
         class="field grow"
-        placeholder="example.com:443 or 1.1.1.1"
+        placeholder="example.com or 1.1.1.1"
         bind:value={input}
         aria-label="Website or address"
         spellcheck="false"
@@ -72,35 +128,95 @@
         {#if running}<span class="spinner" aria-hidden="true"></span> Testing…{:else}Run a test{/if}
       </button>
     </form>
+    {#if running}
+      <p class="type-small muted">Measuring from your PC and from probes near you. This takes about 10 seconds.</p>
+    {/if}
     {#if error}
-      <p class="type-body bad" role="alert">{error}.</p>
+      <p class="type-body bad" role="alert">{error}</p>
     {/if}
   </section>
 
-  {#if result}
-    <section class="card rise" style="--i: 0">
-      <h2 class="type-mid">Your PC</h2>
-      <p class="type-small muted">{result.target} · {result.ip}</p>
-      {#each [result.icmp, result.tcp] as report (report?.protocol)}
-        {#if report}
-          <div class="lane">
-            <span class="type-label">{label[report.protocol]}</span>
-            {#if report.stats && report.stats.received > 0}
-              <span class="figures type-body">
-                <span><b>{ms(report.stats.median_ms)}</b> ms</span>
-                <span>jitter <b>{ms(report.stats.jitter_ms)}</b> ms</span>
-                <span class:bad={report.stats.loss_pct > 0}>
-                  loss <b>{Math.round(report.stats.loss_pct)}</b> %
-                </span>
-              </span>
-            {:else if report.refused > 0}
-              <span class="type-body muted">Port closed, but the host answers.</span>
-            {:else}
-              <span class="type-body muted">No answer.</span>
-            {/if}
+  {#if result && !running}
+    <section class="card verdict rise" class:fine={!result.cause} style="--i: 0">
+      <div class="headline">
+        <span class="dot" aria-hidden="true"></span>
+        <h2 class="type-title-lg">{result.headline}</h2>
+      </div>
+      {#if result.cause}
+        <p class="type-body-lg cause">Likely cause: {result.cause}.</p>
+      {:else}
+        <p class="type-body-lg cause">You reach {result.target} about as fast as the best path from your area.</p>
+      {/if}
+
+      <div class="bars">
+        {#each rows as r (r.label)}
+          <div class="bar-row">
+            <div class="bar-label">
+              <span class="type-label">{r.label}</span>
+              <span class="type-small muted">{r.hint}</span>
+            </div>
+            <div class="track" aria-hidden="true">
+              <div class="fill" class:you={r.you} style="width: {r.width}%"></div>
+            </div>
+            <div class="figures type-body">
+              <span><b>{ms(r.m.rtt_ms)}</b> ms</span>
+              <span class:bad={r.m.loss_pct > 2}>loss <b>{pct(r.m.loss_pct)}</b> %</span>
+              <span class:bad={r.m.jitter_ms > 15}>jitter <b>{ms(r.m.jitter_ms)}</b> ms</span>
+            </div>
+          </div>
+        {/each}
+      </div>
+
+      <p class="type-small muted">
+        {#if result.lanes.gateway}Your router {ms(result.lanes.gateway.rtt_ms)} ms
+          {#if result.lanes.gateway.loss_pct > 0}({pct(result.lanes.gateway.loss_pct)} % loss){/if} ·
+        {/if}
+        {#if result.lanes.anchor}1.1.1.1 {ms(result.lanes.anchor.rtt_ms)} ms ·
+        {/if}
+        {#if result.location}From {result.location.city ?? result.location.country}{/if}
+      </p>
+      {#if result.outside_note}
+        <p class="type-small muted">{result.outside_note}</p>
+      {/if}
+
+      {#if result.optimal_probes.length || result.neighbour_probes.length}
+        <button class="btn ghost small details-toggle" onclick={() => (details = !details)}>
+          {details ? "Hide the probes" : "Show the probes"}
+        </button>
+        {#if details}
+          <div class="probes type-small">
+            {#each [["Datacenters near you", result.optimal_probes], ["Others on your ISP", result.neighbour_probes]] as const as [title, probes] (title)}
+              {#if probes.length}
+                <span class="eyebrow">{title}</span>
+                {#each probes as p, i (i)}
+                  <div class="probe">
+                    <span>{p.city}, {p.country} · {p.network}</span>
+                    <span>{p.rtt_ms === null ? "No answer" : `${ms(p.rtt_ms)} ms`}{p.loss_pct > 0 ? ` · ${pct(p.loss_pct)} % loss` : ""}</span>
+                  </div>
+                {/each}
+              {/if}
+            {/each}
           </div>
         {/if}
-      {/each}
+      {/if}
+    </section>
+  {/if}
+
+  {#if history.length}
+    <section class="card rise" style="--i: 2">
+      <h2 class="type-mid">Recent tests</h2>
+      <ul class="history">
+        {#each history.slice(0, 8) as h (h.at + h.target)}
+          <li>
+            <button class="history-row" onclick={() => again(h.target)} title="Test {h.target} again">
+              <span class="st" style="--c: var({h.fine ? '--good' : '--bad'})">{h.fine ? "Fine" : "Problem"}</span>
+              <span class="type-body grow ellipsis">{h.target}</span>
+              <span class="type-small muted">{ms(h.you_ms)} ms{#if h.best_ms !== null} / best {ms(h.best_ms)} ms{/if}</span>
+              <span class="type-small muted when">{ago(h.at)}</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
     </section>
   {/if}
 
@@ -111,7 +227,7 @@
 
 <style>
   main {
-    max-width: 640px;
+    max-width: 680px;
     margin: 0 auto;
     padding: 48px 24px 24px;
     display: flex;
@@ -149,14 +265,68 @@
     height: 14px;
     border-width: 2px;
   }
-  .lane {
+
+  /* The verdict: one colour for the whole card, a dot and the words. */
+  .verdict {
+    --c: var(--bad);
+    background: color-mix(in srgb, var(--c) 8%, var(--surface));
+    box-shadow:
+      var(--shadow-card),
+      inset 0 0 0 1px color-mix(in srgb, var(--c) 30%, transparent);
+  }
+  .verdict.fine {
+    --c: var(--good);
+  }
+  .headline {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .headline h2 {
+    color: var(--c);
+  }
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: var(--radius-dot);
+    background: var(--c);
+  }
+  .cause {
+    color: var(--fg);
+  }
+
+  .bars {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 8px 0 4px;
+  }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .bar-label {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
-    gap: 16px;
-    padding-top: 12px;
-    border-top: 1px solid var(--line);
+    gap: 12px;
   }
+  .track {
+    height: 8px;
+    border-radius: var(--radius-mark);
+    background: var(--surface-3);
+    overflow: hidden;
+  }
+  .fill {
+    height: 100%;
+    border-radius: var(--radius-mark);
+    background: var(--fg-4);
+    transition: width var(--t-slow) var(--ease-out);
+  }
+  .fill.you {
+    background: var(--accent);
+  }
+
   /* Summary figures sit in a line, separated by a hairline. */
   .figures {
     display: flex;
@@ -174,6 +344,57 @@
   .bad,
   .bad b {
     color: var(--bad);
+  }
+
+  .details-toggle {
+    align-self: flex-start;
+  }
+  .probes {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--fg-2);
+  }
+  .probes .eyebrow {
+    margin-top: 6px;
+  }
+  .probe {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .history {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .history-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    margin: 0 -10px;
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    text-align: left;
+    transition: background var(--t-fast);
+  }
+  .history-row:hover {
+    background: var(--surface-2);
+  }
+  .ellipsis {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .when {
+    min-width: 92px;
+    text-align: right;
   }
   footer {
     margin-top: auto;

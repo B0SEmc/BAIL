@@ -1,7 +1,10 @@
 //! The BAIL desktop app: Tauri commands that the Svelte UI calls.
 
-use bail_probe::{Probe, ProbeOpts, Report, Target};
+mod history;
+mod test;
+
 use serde::Serialize;
+use tauri::Manager;
 
 /// Basic facts about the running app, shown in the footer.
 #[derive(Serialize)]
@@ -16,40 +19,28 @@ fn app_info() -> AppInfo {
     }
 }
 
-/// What the PC itself sees: ICMP always, TCP too when the target has a port.
-#[derive(Serialize)]
-struct LocalTest {
-    target: String,
-    ip: String,
-    icmp: Report,
-    tcp: Option<Report>,
+/// Runs a full test and records it in the history.
+#[tauri::command]
+async fn run_test(app: tauri::AppHandle, input: String) -> Result<test::TestResult, String> {
+    let result = test::run(&input).await?;
+    if let Ok(dir) = app.path().app_local_data_dir() {
+        history::push(&dir, history::Entry::from_result(&result));
+    }
+    Ok(result)
 }
 
 #[tauri::command]
-async fn local_test(input: String) -> Result<LocalTest, String> {
-    let target = Target::parse(&input).map_err(|e| e.to_string())?;
-    let ip = target.resolve().await.map_err(|e| e.to_string())?;
-    let opts = ProbeOpts::default();
-    let icmp = bail_probe::run(ip, Probe::Icmp, opts);
-    let tcp = async {
-        match target.port {
-            Some(port) => Some(bail_probe::run(ip, Probe::Tcp(port), opts).await),
-            None => None,
-        }
-    };
-    let (icmp, tcp) = tokio::join!(icmp, tcp);
-    Ok(LocalTest {
-        target: target.to_string(),
-        ip: ip.to_string(),
-        icmp,
-        tcp,
-    })
+fn history(app: tauri::AppHandle) -> Vec<history::Entry> {
+    app.path()
+        .app_local_data_dir()
+        .map(|dir| history::load(&dir))
+        .unwrap_or_default()
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![app_info, local_test])
+        .invoke_handler(tauri::generate_handler![app_info, run_test, history])
         .run(tauri::generate_context!())
         .expect("error while running BAIL");
 }

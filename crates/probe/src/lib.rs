@@ -17,6 +17,7 @@
 //! # }
 //! ```
 
+mod gateway;
 mod icmp;
 mod runner;
 mod stats;
@@ -26,6 +27,7 @@ mod udp;
 
 use std::time::Duration;
 
+pub use gateway::default_gateway;
 pub use runner::{Probe, ProbeOpts, Report, run};
 pub use stats::Stats;
 pub use target::Target;

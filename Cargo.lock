@@ -103,6 +103,7 @@ dependencies = [
  "bail-remote",
  "bail-verdict",
  "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
  "tokio",
