@@ -1,0 +1,40 @@
+{
+  "id": "fixture",
+  "type": "ping",
+  "status": "finished",
+  "target": "192.0.2.10",
+  "probesCount": 4,
+  "results": [
+    {
+      "probe": { "continent": "EU", "country": "FR", "city": "Paris", "asn": 16276, "network": "OVH SAS", "tags": ["datacenter-network"], "resolvers": [] },
+      "result": {
+        "status": "finished", "rawOutput": "",
+        "resolvedAddress": "192.0.2.10", "resolvedHostname": "192.0.2.10",
+        "stats": { "min": 12.1, "avg": 12.6, "max": 13.4, "total": 4, "rcv": 4, "drop": 0, "loss": 0 },
+        "timings": [ { "rtt": 12.1, "ttl": 58 }, { "rtt": 12.4, "ttl": 58 }, { "rtt": 12.6, "ttl": 58 }, { "rtt": 13.4, "ttl": 58 } ]
+      }
+    },
+    {
+      "probe": { "continent": "EU", "country": "FR", "city": "Paris", "asn": 12876, "network": "Scaleway S.a.s.", "tags": ["datacenter-network"], "resolvers": [] },
+      "result": {
+        "status": "finished", "rawOutput": "",
+        "resolvedAddress": "192.0.2.10", "resolvedHostname": "192.0.2.10",
+        "stats": { "min": 15.0, "avg": 15.5, "max": 16.0, "total": 8, "rcv": 7, "drop": 1, "loss": 12.5 },
+        "timings": [ { "rtt": 15.0 }, { "rtt": 15.5 }, { "rtt": 16.0 } ]
+      }
+    },
+    {
+      "probe": { "continent": "EU", "country": "FR", "city": "Paris", "asn": 8075, "network": "Microsoft", "tags": ["datacenter-network"], "resolvers": [] },
+      "result": {
+        "status": "finished", "rawOutput": "",
+        "resolvedAddress": "192.0.2.10", "resolvedHostname": "192.0.2.10",
+        "stats": { "min": null, "avg": null, "max": null, "total": 8, "rcv": 0, "drop": 8, "loss": 100 },
+        "timings": []
+      }
+    },
+    {
+      "probe": { "continent": "EU", "country": "FR", "city": "Paris", "asn": 1, "network": "Gone", "tags": [], "resolvers": [] },
+      "result": { "status": "failed", "rawOutput": "probe went away" }
+    }
+  ]
+}

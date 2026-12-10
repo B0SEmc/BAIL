@@ -185,11 +185,12 @@ too thin, more games in `games.toml`.
 
 ## 8. Open points
 
-1. Globalping limit is 250 tests per hour per IP without a key; one BAIL test uses about 6 probe
-   results, so roughly 40 tests per hour per user. Check how results are counted against the limit in M3.
-2. Pick the location lookup (public IP → ASN, city): Globalping-friendly options are
-   `ipinfo.io/lite` (token) or Cloudflare's `/cdn-cgi/trace` (country + nearest site, no ASN) +
-   an IP → ASN table. Decide in M3.
+1. Globalping's anonymous limit is 250 measurements per hour per IP. One BAIL test creates two
+   (neighbours and optimal), three or four when the area has to widen, so a user gets about 60
+   tests per hour.
+2. The user's location comes from `https://ipinfo.io/json` (no key; IP, city, region, country,
+   ASN). Probes: neighbours = same ASN + country on `eyeball-network`; optimal =
+   `datacenter-network` in the same city, then the US state, then the country.
 3. Verify each game's anchors and ports in `games.toml` (M2).
 4. Releases are unsigned at first, so Windows SmartScreen will warn on first run.
 5. On Windows a TCP connect to a closed port retries the SYN several times after the reset, so it
