@@ -129,6 +129,9 @@ version = "0.1.0"
 [[package]]
 name = "bail-verdict"
 version = "0.1.0"
+dependencies = [
+ "serde",
+]
 
 [[package]]
 name = "base64"

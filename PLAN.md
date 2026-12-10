@@ -134,14 +134,17 @@ Rules (first match wins, thresholds tunable in a config file):
 | --- | --- | --- |
 | `G` loss > 1 % or `G` > 15 ms | 🔴 Problem detected | Your local network (Wi-Fi, router, cable) |
 | `L` loss > 2 % or `L` jitter > 15 ms, and outside probes are clean | 🔴 Problem detected | Your connection |
-| `L > P + max(20 ms, 30 % of P)` and `N` is close to `L` | 🔴 Problem detected | Your ISP's route to this server |
+| Same, and every outside lane (N, O) is lossy or jittery too | 🔴 Problem detected | The server / service itself |
+| `L > P + max(20 ms, 30 % of P)` and `N` is close to `L`, or no neighbours answered | 🔴 Problem detected | Your ISP's route to this server |
 | `L > P + max(20 ms, 30 % of P)` and `N` is close to `O` | 🔴 Problem detected | Your connection |
-| Everyone (L, N, O) is high or lossy | 🔴 Problem detected | The server / service itself |
 | Otherwise | 🟢 Connection seems fine | – |
 
 Example: you see 68 ms to an Overwatch EU server, `1.1.1.1` answers in 9 ms, Paris datacenter probes
 see 14 ms, and Orange probes see 65 ms. `P = 23 ms`, so you are 45 ms over and your ISP's other users
 are too → red, "Your ISP's route to this server".
+
+"Close" means within 10 ms or 20 %, whichever is larger. A far server that you reach as fast as a
+datacenter next to you is green: the distance is nobody's fault.
 
 The `verdict` crate takes these numbers as plain structs, so every row above gets unit tests with
 fixtures.
