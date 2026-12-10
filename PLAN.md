@@ -23,7 +23,7 @@ Status: drafted with Marcel on 2026-12-10. v1 targets Windows.
 | Test mode | One-shot test with a few probes (about 10 s). A longer stability / jitter test comes later |
 | Verdict | Green "Connection seems fine" or red "Problem detected", with a one-line likely cause |
 | History | Last 50 results kept locally (cheap, optional to show) |
-| Distribution | GitHub Releases only |
+| Distribution | Portable `bail.exe` on GitHub Releases, no installer |
 | Probe code | Reuse protocols from `B0SEmc/GeoPing` (ICMP, TCP, UDP). GeoPing relay servers are **not** used |
 
 Why not Cloudflare Workers: Workers can only open outbound TCP (no ICMP, no UDP) and cannot reach
@@ -41,8 +41,8 @@ need a paid plan, cold-start, and do not run in every Cloudflare site.
 2. **Measure locally** (in parallel, ~10 s):
    - Your default gateway (ICMP): is your LAN / Wi-Fi fine?
    - A nearby anycast anchor, `1.1.1.1` (ICMP): what does your access line add?
-   - The target: ICMP first, then TCP connect to the known port. A TCP reset from a closed port
-     still counts as a valid RTT. 10 probes each, 100 ms apart.
+   - The target: ICMP first, then TCP connect to the known port (see section 8, open point 5 for
+     closed ports). 10 probes each, 100 ms apart.
 3. **Measure from outside** with Globalping (started at the same time as step 2):
    - **Neighbours:** up to 3 probes on *your ISP* (your ASN) in your country, tag `eyeball-network`.
    - **Optimal:** up to 3 probes on `datacenter-network` in your city, falling back to your country.
@@ -159,7 +159,8 @@ One window, Zéro styling, light and dark from the system:
    Your path `L` vs Optimal `P` vs Neighbours `N`, with loss and jitter underneath.
    "Details" expands the raw numbers and which probes were used (city, network).
 4. **History:** a compact list of past results (target, time, verdict). Stored as JSON in
-   `%APPDATA%\BAIL\history.json`, capped at 50 entries.
+   `%LOCALAPPDATA%\dev.b0se.bail\history.json`, capped at 50 entries. The portable exe keeps it
+   there, next to the WebView2 data Windows already stores for the app.
 
 ---
 
@@ -173,7 +174,7 @@ One window, Zéro styling, light and dark from the system:
 | M3 | Globalping | `remote` crate selects neighbours / optimal probes and returns stats; handles 429 and empty probe sets |
 | M4 | Verdict | `verdict` crate with the rules in section 5 and fixture tests |
 | M5 | UI | Pick → testing → result → history screens in Svelte with Zéro |
-| M6 | Release | `tauri-action` builds an NSIS installer + portable `.exe` on tag push to GitHub Releases |
+| M6 | Release | A tag push builds the portable `bail.exe` and attaches it to a GitHub Release |
 
 **Later (not v1):** stability / jitter mode (minutes-long test, GeoPing-style), macOS and Linux,
 live mode with a tray icon, own probes (Fly.io or Cloudflare Containers) if Globalping coverage is
@@ -188,3 +189,6 @@ too thin, more games in `games.toml`.
    an IP → ASN table. Decide in M3.
 3. Verify each game's anchors and ports in `games.toml` (M2).
 4. Releases are unsigned at first, so Windows SmartScreen will warn on first run.
+5. On Windows a TCP connect to a closed port retries the SYN several times after the reset, so it
+   takes seconds and gives no usable RTT. There, a refused port counts as "reachable", not as a
+   latency sample, and BAIL falls back to ICMP or the regional anchor.

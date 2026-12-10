@@ -21,13 +21,14 @@ Status: early development, Windows first. See [PLAN.md](PLAN.md).
 
 ## Develop
 
-Needs Rust (stable) and Node 22. On Windows, WebView2 is already installed on Windows 10 and 11.
+Needs Rust (stable) and Node 22. BAIL ships as a single portable `bail.exe`; it needs WebView2, which
+Windows 10 and 11 already include.
 
 ```sh
 cd app
 npm install
 npm run tauri dev     # run the app with hot reload
-npm run tauri build   # NSIS installer in target/release/bundle/nsis/
+npm run tauri build   # portable app: target/release/bail.exe
 npm run tokens        # regenerate src/styles/tokens.css after updating design/tokens.json
 ```
 
