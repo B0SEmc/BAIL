@@ -1,0 +1,38 @@
+# Known games: how BAIL recognises them and which networks their servers live on.
+#
+# process   executable names of the game (and of its launcher when the game's own
+#           TCP sessions go through it)
+# asns      autonomous systems the publisher's game servers are announced from
+# tcp_ports ports to try when the game server ignores pings
+#
+# Entries marked "to verify" still need checking against a running game.
+
+[[game]]
+name = "Overwatch 2"
+process = ["Overwatch.exe"]
+asns = [57976]           # Blizzard Entertainment
+tcp_ports = [1119]       # to verify
+
+[[game]]
+name = "VALORANT"
+process = ["VALORANT-Win64-Shipping.exe"]
+asns = [6507]            # Riot Games
+tcp_ports = []
+
+[[game]]
+name = "League of Legends"
+process = ["League of Legends.exe"]
+asns = [6507]            # Riot Games
+tcp_ports = []
+
+[[game]]
+name = "Counter-Strike 2"
+process = ["cs2.exe"]
+asns = [32590]           # Valve
+tcp_ports = []
+
+[[game]]
+name = "Dota 2"
+process = ["dota2.exe"]
+asns = [32590]           # Valve
+tcp_ports = []

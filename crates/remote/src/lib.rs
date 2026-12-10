@@ -22,6 +22,7 @@
 //! ```
 
 mod api;
+mod asn;
 mod lane;
 
 use std::net::IpAddr;
@@ -29,6 +30,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+pub use asn::Network;
 pub use lane::{LaneResult, LaneSummary, ProbeResult};
 
 const API: &str = "https://api.globalping.io/v1";

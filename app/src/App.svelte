@@ -37,6 +37,23 @@
     best_ms: number | null;
   };
 
+  type AppRow = { process: string; name: string; game: boolean; servers: number };
+  type ServerRow = {
+    addr: string;
+    connections: number;
+    network: { asn: number; holder: string } | null;
+    publisher: boolean;
+  };
+  type AppServers = { name: string; servers: ServerRow[]; note: string | null };
+
+  let apps = $state<AppRow[]>([]);
+  let appsLoaded = $state(false);
+  let filter = $state("");
+  let picked = $state<AppRow | null>(null);
+  let pickedServers = $state<AppServers | null>(null);
+  let loadingServers = $state(false);
+  let chosen = $state<string | null>(null);
+
   let input = $state("");
   let running = $state(false);
   let result = $state<TestResult | null>(null);
@@ -52,14 +69,52 @@
     .then((h) => (history = h))
     .catch(() => {});
 
-  async function test(e?: SubmitEvent) {
+  async function loadApps() {
+    try {
+      apps = await invoke<AppRow[]>("list_apps");
+    } catch {
+      apps = [];
+    }
+    appsLoaded = true;
+  }
+  loadApps();
+
+  async function pick(app: AppRow) {
+    if (picked?.process === app.process) {
+      picked = null;
+      pickedServers = null;
+      return;
+    }
+    picked = app;
+    pickedServers = null;
+    chosen = null;
+    loadingServers = true;
+    try {
+      pickedServers = await invoke<AppServers>("app_servers", { process: app.process });
+      chosen = pickedServers.servers[0]?.addr ?? null;
+    } catch (err) {
+      pickedServers = { name: app.name, servers: [], note: String(err) };
+    } finally {
+      loadingServers = false;
+    }
+  }
+
+  const shown = $derived(
+    apps.filter((a) => !filter.trim() || `${a.name} ${a.process}`.toLowerCase().includes(filter.trim().toLowerCase())),
+  );
+
+  async function test(e?: SubmitEvent, fromApp = false) {
     e?.preventDefault();
-    if (!input.trim() || running) return;
+    const target = fromApp ? chosen : input.trim();
+    if (!target || running) return;
     running = true;
     error = null;
     details = false;
     try {
-      result = await invoke<TestResult>("run_test", { input });
+      result = await invoke<TestResult>("run_test", {
+        input: target,
+        label: fromApp ? picked?.name : null,
+      });
       history = await invoke<Entry[]>("history");
     } catch (err) {
       result = null;
@@ -110,12 +165,57 @@
   </header>
 
   <section class="card rise" style="--i: 1">
-    <h2 class="type-mid">Pick what to test</h2>
-    <p class="type-body muted">
-      Running apps will be listed here. For now, type a website or an address. Add a port, such
-      as <span class="kbd">:443</span>, for servers that ignore pings.
-    </p>
-    <form class="row" onsubmit={test}>
+    <div class="title-row">
+      <h2 class="type-mid">Pick what to test</h2>
+      <button class="btn ghost small" onclick={loadApps} disabled={running}>Refresh</button>
+    </div>
+
+    {#if apps.length > 6}
+      <input class="field" placeholder="Search apps" bind:value={filter} aria-label="Search apps" />
+    {/if}
+    {#if appsLoaded && apps.length === 0}
+      <p class="type-body muted">No app with internet connections was found. Type a website or an address below.</p>
+    {/if}
+    {#if shown.length}
+      <ul class="apps">
+        {#each shown.slice(0, 8) as a (a.process)}
+          <li>
+            <button class="app-row" class:picked={picked?.process === a.process} onclick={() => pick(a)} disabled={running}>
+              <span class="type-label grow ellipsis">{a.name}</span>
+              {#if a.game}<span class="st" style="--c: var(--accent-2)">Game</span>{/if}
+              <span class="type-small muted">
+                {a.servers === 0 ? "UDP only" : a.servers === 1 ? "1 server" : `${a.servers} servers`}
+              </span>
+            </button>
+            {#if picked?.process === a.process}
+              <div class="servers">
+                {#if loadingServers}
+                  <p class="type-small muted"><span class="spinner small-spin" aria-hidden="true"></span> Looking up its servers…</p>
+                {:else if pickedServers}
+                  {#each pickedServers.servers as srv (srv.addr)}
+                    <label class="server-row">
+                      <input type="radio" name="server" value={srv.addr} bind:group={chosen} />
+                      <span class="type-body grow ellipsis">{srv.addr}</span>
+                      <span class="type-small muted ellipsis holder">{srv.network?.holder ?? "Unknown network"}</span>
+                      {#if srv.publisher}<span class="st" style="--c: var(--good)">Publisher</span>{/if}
+                    </label>
+                  {/each}
+                  {#if pickedServers.note}<p class="type-small muted">{pickedServers.note}</p>{/if}
+                  {#if pickedServers.servers.length}
+                    <button class="btn primary run-app" onclick={() => test(undefined, true)} disabled={running || !chosen}>
+                      {#if running}<span class="spinner" aria-hidden="true"></span> Testing…{:else}Test {a.name}{/if}
+                    </button>
+                  {/if}
+                {/if}
+              </div>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <p class="type-small muted or">Or type a website or an address. Add a port, such as <span class="kbd">:443</span>, for servers that ignore pings.</p>
+    <form class="row" onsubmit={(e) => test(e)}>
       <input
         class="field grow"
         placeholder="example.com or 1.1.1.1"
@@ -259,6 +359,69 @@
   .grow {
     flex: 1;
     min-width: 0;
+  }
+  .title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .apps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .app-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: var(--ctl-md);
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    text-align: left;
+    transition: background var(--t-fast);
+  }
+  .app-row:hover:not(:disabled),
+  .app-row.picked {
+    background: var(--surface-2);
+  }
+  .servers {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 12px 12px;
+  }
+  .server-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--ctl-sm);
+    cursor: pointer;
+  }
+  .server-row input {
+    margin: 0;
+  }
+  .holder {
+    max-width: 45%;
+  }
+  .run-app {
+    align-self: flex-start;
+    margin-top: 6px;
+  }
+  .small-spin {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-width: 2px;
+    vertical-align: -2px;
+  }
+  .or {
+    margin-top: 4px;
   }
   .btn .spinner {
     width: 14px;

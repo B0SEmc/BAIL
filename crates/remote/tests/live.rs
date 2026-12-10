@@ -17,3 +17,15 @@ async fn measures_one_one_one_one() {
     let optimal = outside.optimal.expect("datacenter probes in the country");
     assert!(optimal.summary.is_some());
 }
+
+#[tokio::test]
+#[ignore = "uses the network"]
+async fn finds_blizzard() {
+    let gp = Globalping::new(None).unwrap();
+    let n = gp
+        .network_of("185.60.112.157".parse().unwrap())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(n.asn, 57976);
+}
