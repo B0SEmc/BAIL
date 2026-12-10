@@ -1,0 +1,6 @@
+/target
+node_modules/
+/app/dist/
+/app/src-tauri/gen/
+# Cabinet Grotesk cannot be redistributed: download it locally (see app/src/fonts/README.md)
+/app/src/fonts/CabinetGrotesk-Variable.woff2

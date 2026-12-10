@@ -1,2 +1,46 @@
 # BAIL
-BAIL (B0SE's Am I Lagging): find out if the lag is you or the game/website/service, by pinging from your computer and from Cloudflare's network.
+
+**B0SE's Am I Lagging**: find out whether the lag comes from you or from the game, website or service.
+
+BAIL measures latency from your PC and from public [Globalping](https://globalping.io) probes near
+you, compares your path with the best path available from your area, and answers in green
+("Connection seems fine") or red ("Problem detected", with the likely cause).
+
+Status: early development, Windows first. See [PLAN.md](PLAN.md).
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `crates/probe` | Local ICMP / TCP / UDP probes and their statistics |
+| `crates/discovery` | Running apps and the servers they talk to |
+| `crates/remote` | Globalping client |
+| `crates/verdict` | Green / red decision |
+| `app/` | Tauri 2 desktop app with a Svelte UI (`app/src-tauri` is the Rust side) |
+| `design/` | Vendored Zéro design tokens |
+
+## Develop
+
+Needs Rust (stable) and Node 22. On Windows, WebView2 is already installed on Windows 10 and 11.
+
+```sh
+cd app
+npm install
+npm run tauri dev     # run the app with hot reload
+npm run tauri build   # NSIS installer in target/release/bundle/nsis/
+npm run tokens        # regenerate src/styles/tokens.css after updating design/tokens.json
+```
+
+From the repository root:
+
+```sh
+cargo fmt --all
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+```
+
+On Linux, Tauri also needs `libwebkit2gtk-4.1-dev`, `librsvg2-dev` and `libxdo-dev`.
+
+## Licence
+
+GPL-3.0-or-later, as BAIL reuses code from [GeoPing](https://github.com/B0SEmc/GeoPing).

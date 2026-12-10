@@ -1,0 +1,346 @@
+/* Zéro components used by BAIL, copied from B0SEmc/design-system components/bundle.css (93cf494),
+   lines 1-342: base, button, kbd, status label, frost, field, text helpers, segmented control,
+   loading and entrance. Every value comes from tokens.css through var(--…). */
+
+/* Anib0se components — a static rendition of the app's styles (Zéro, main@5038141, colours main@fb6ecdc).
+   The shared pieces (.btn, .kbd, .st, .frost, .field, .pills, .eyebrow, .skeleton, .spinner, .cards, .rise)
+   are copied from src/app.css; the rest re-scopes the <style> blocks of the Svelte components named above
+   each section. Every value comes from tokens.json through var(--…). */
+
+:root {
+	/* The app's own names for the interface family and the tunings that are not tokens here. */
+	--font: var(--font-ui);
+	--text-adjust: 0.55;
+	--display-stroke: 0.016em;
+	/* The one brand light: flat, no gradient on a button or a bar. */
+	--brand-bar: var(--accent);
+}
+
+html {
+	background: var(--bg);
+	color: var(--fg);
+	font-family: var(--font);
+	font-size: 16px;
+	line-height: 1.5;
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+	/* Never fake a bold: nothing is heavier than 600, and Instrument Serif has a single weight. */
+	font-synthesis-weight: none;
+	scrollbar-color: var(--surface-3) transparent;
+	caret-color: var(--accent);
+	accent-color: var(--accent);
+}
+body {
+	margin: 0;
+	background: var(--bg);
+}
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+a {
+	color: inherit;
+	text-decoration: none;
+}
+button,
+input,
+select,
+textarea {
+	font: inherit;
+	color: inherit;
+}
+button {
+	cursor: pointer;
+}
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+	border-radius: var(--radius);
+}
+::selection {
+	background: var(--accent-soft);
+}
+p {
+	text-wrap: pretty;
+}
+h1,
+h2,
+h3 {
+	text-wrap: balance;
+	margin: 0;
+	letter-spacing: -0.02em;
+	line-height: 1.15;
+}
+
+/* ── Button (src/app.css .btn) ─────────────────────────────── */
+/* Sizes: .xs 28, .small 32, default 38, .big 48. Variants: default (a cut control), .primary (flat
+   accent-fill, dark text), .ghost (no fill until hovered), .danger (red word, red fill on hover), .icon (a square). */
+.btn {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	height: var(--ctl-md);
+	padding: 0 16px;
+	border: 0;
+	border-radius: var(--radius);
+	background: var(--surface-2);
+	box-shadow: var(--shadow-ctl);
+	font-weight: 600;
+	font-size: var(--text-body);
+	white-space: nowrap;
+	transition:
+		background var(--t-fast),
+		box-shadow var(--t-med) var(--ease-out),
+		transform var(--t-fast) var(--ease-out),
+		opacity var(--t-fast);
+}
+.btn:hover {
+	background: var(--surface-3);
+}
+.btn:active {
+	transform: scale(0.97);
+}
+.btn:disabled,
+.btn[aria-disabled='true'] {
+	opacity: 0.5;
+	cursor: not-allowed;
+	transform: none;
+}
+.btn.primary {
+	background: var(--accent-fill);
+	color: var(--on-accent);
+	box-shadow:
+		inset 0 1px 0 var(--btn-lip),
+		var(--shadow-btn);
+	transition:
+		filter var(--t-fast),
+		transform var(--t-fast) var(--ease-out),
+		opacity var(--t-fast);
+}
+.btn.primary:hover {
+	background: var(--accent-fill);
+	filter: brightness(1.06);
+}
+.btn.primary:active {
+	filter: brightness(0.94);
+}
+.btn.primary:disabled {
+	filter: none;
+}
+.btn.small {
+	height: var(--ctl-sm);
+	padding: 0 12px;
+	gap: 6px;
+	font-size: var(--text-label);
+}
+.btn.xs {
+	height: var(--ctl-xs);
+	padding: 0 10px;
+	gap: 6px;
+	font-size: var(--text-small);
+}
+.btn.big {
+	height: var(--ctl-lg);
+	padding: 0 24px;
+	font-size: var(--text-body-lg);
+}
+.btn.ghost {
+	background: transparent;
+	box-shadow: none;
+	color: var(--fg-2);
+}
+.btn.ghost:hover {
+	background: var(--surface-2);
+	color: var(--fg);
+}
+.btn.danger {
+	color: var(--bad);
+}
+.btn.danger:hover {
+	background: var(--bad-soft);
+	box-shadow: inset 0 0 0 1px var(--bad-line);
+}
+.btn.icon {
+	width: var(--ctl-md);
+	padding: 0;
+	color: var(--fg-2);
+}
+.btn.icon:hover {
+	color: var(--fg);
+}
+.btn.icon.small {
+	width: var(--ctl-sm);
+}
+
+/* ── Kbd (src/app.css .kbd) ────────────────────────────────── */
+.kbd,
+kbd.k {
+	display: inline-grid;
+	place-items: center;
+	min-width: 20px;
+	height: 20px;
+	padding: 0 6px;
+	border-radius: var(--radius-key);
+	background: var(--surface-3);
+	box-shadow: inset 0 -1px 0 var(--line-2);
+	color: var(--fg-3);
+	font: 600 var(--text-caption) var(--font);
+	line-height: 1;
+}
+
+/* ── Status label (src/app.css .st): a dot and a word, in the status colour (set --c) ── */
+.st {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 22px;
+	padding: 0 8px;
+	border-radius: var(--radius-key);
+	background: color-mix(in srgb, var(--c, var(--fg-3)) 13%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, var(--fg-3)) 30%, transparent);
+	color: var(--c, var(--fg-2));
+	font-size: var(--text-small);
+	font-weight: 600;
+	white-space: nowrap;
+}
+.st::before {
+	content: '';
+	width: 6px;
+	height: 6px;
+	border-radius: var(--radius-dot);
+	background: currentColor;
+}
+
+/* Floating surfaces (menus, selects, popovers): frosted, with the overlay edge. */
+.frost {
+	background: var(--glass);
+	backdrop-filter: var(--glass-filter);
+	box-shadow: var(--shadow-pop);
+}
+
+/* ── Field (src/app.css .field): a well, a step below the surface ── */
+.field {
+	height: var(--ctl-md);
+	width: 100%;
+	padding: 0 14px;
+	border: 0;
+	border-radius: var(--radius);
+	background: var(--bg-inset);
+	box-shadow: 0 0 0 1px var(--border) inset;
+	outline: none;
+	transition: box-shadow var(--t-fast);
+}
+textarea.field {
+	height: auto;
+	padding: 10px 14px;
+	resize: vertical;
+}
+.field:focus,
+.field.is-focus {
+	box-shadow: 0 0 0 2px var(--accent) inset;
+}
+.field::placeholder {
+	color: var(--fg-4);
+}
+
+/* ── Text helpers (src/app.css) ────────────────────────────── */
+.muted {
+	color: var(--fg-2);
+}
+.eyebrow {
+	font-size: var(--text-small);
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--fg-3);
+}
+/* Long reading text (src/lib/components/Html.svelte .prose) */
+.prose {
+	font-family: var(--font-text);
+	font-size-adjust: var(--text-adjust);
+	color: var(--fg-2);
+	line-height: 1.7;
+	overflow-wrap: anywhere;
+}
+
+/* ── Segmented control (src/app.css .pills, [data-glide]) ─── */
+.pills {
+	display: inline-flex;
+	gap: 2px;
+	padding: 4px;
+	border-radius: var(--radius);
+	background: var(--seg-track);
+}
+.pills.fill {
+	display: grid;
+	grid-auto-columns: 1fr;
+	grid-auto-flow: column;
+}
+.pills button,
+.pills a {
+	height: var(--ctl-inner);
+	padding: 0 14px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 0;
+	border-radius: var(--radius);
+	background: none;
+	color: var(--fg-2);
+	font-size: var(--text-label);
+	font-weight: 600;
+	white-space: nowrap;
+	transition:
+		background var(--t-med) var(--ease-out),
+		color var(--t-fast);
+}
+.pills button:hover,
+.pills a:hover {
+	color: var(--fg);
+}
+.pills .on {
+	background: var(--seg-thumb);
+	color: var(--fg);
+	box-shadow: var(--seg-thumb-shadow);
+}
+
+/* ── Loading (src/app.css .skeleton, .spinner) ─────────────── */
+.skeleton {
+	border-radius: var(--radius);
+	background: linear-gradient(100deg, var(--surface) 30%, var(--surface-2) 50%, var(--surface) 70%) 0 0 / 300% 100%;
+	animation: shimmer 1.4s linear infinite;
+}
+/* Round: one of the three round exceptions (with the notification bubble and switches). */
+.spinner {
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	border: 3px solid var(--surface-3);
+	border-top-color: var(--accent);
+	animation: spin 800ms linear infinite;
+}
+@keyframes spin {
+	to {
+		transform: rotate(1turn);
+	}
+}
+@keyframes shimmer {
+	to {
+		background-position: -300% 0;
+	}
+}
+/* Staggered entrance: set --i on each item. */
+.rise {
+	animation: rise 360ms var(--ease-out) backwards;
+	animation-delay: calc(min(var(--i, 0), 20) * 22ms);
+}
+@keyframes rise {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+}
+

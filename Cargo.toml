@@ -1,0 +1,30 @@
+[workspace]
+resolver = "3"
+members = ["crates/probe", "crates/discovery", "crates/remote", "crates/verdict", "app/src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/B0SEmc/BAIL"
+publish = false
+
+[workspace.dependencies]
+bail-probe = { path = "crates/probe" }
+bail-discovery = { path = "crates/discovery" }
+bail-remote = { path = "crates/remote" }
+bail-verdict = { path = "crates/verdict" }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

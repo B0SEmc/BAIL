@@ -1,0 +1,26 @@
+[package]
+name = "bail"
+description = "Find out whether the lag comes from you or from the server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "bail_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+bail-probe.workspace = true
+bail-discovery.workspace = true
+bail-remote.workspace = true
+bail-verdict.workspace = true
+
+[lints]
+workspace = true
