@@ -4,7 +4,8 @@
 It measures latency from your PC and from public probes near you, compares your path with the best
 path available from your area, and gives a green or red verdict.
 
-Status: drafted with Marcel on 2026-12-10. v1 targets Windows.
+Status: drafted with Marcel on 2026-12-10. v1 targets Windows. M0 to M6 have a first version
+(branches `m0-scaffold` to `m2-apps`); game data and anchors still need checking on real games.
 
 ---
 

@@ -42,6 +42,11 @@ cargo test --workspace
 
 On Linux, Tauri also needs `libwebkit2gtk-4.1-dev`, `librsvg2-dev` and `libxdo-dev`.
 
+## Release
+
+Push a tag such as `v0.1.0`: the Release workflow builds the portable `bail.exe` on Windows
+and publishes it as a GitHub Release.
+
 ## Licence
 
 GPL-3.0-or-later, as BAIL reuses code from [GeoPing](https://github.com/B0SEmc/GeoPing).
