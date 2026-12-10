@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 /// Summary of a series of probes. Times are in milliseconds.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
 pub struct Stats {
     /// Probes sent.
     pub sent: usize,
